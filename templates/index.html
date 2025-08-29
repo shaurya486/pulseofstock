@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>📈 Simple Stock Sentiment</title>
+  <link rel="stylesheet" href="style.css"> 
+  <style>
+    body {
+  font-family: Arial, Arial;
+  text-align: center;
+  color: bisque;
+  padding: 50px;
+  background-repeat: none;
+  background: linear-gradient( #b38a58 0%, #3c5233 25%, #264027 50%, #6f732f 75%, #b38a58  100%);
+}
+
+h1 {
+  color: black;
+  text-decoration: underline;
+}
+
+input {
+  padding: 10px;
+  width: 200px;
+  margin: 10px;
+  font-size: 10px;
+}
+
+button {
+  padding: 10px 20px;
+  font-size: 16px;
+  cursor: pointer;
+}
+
+
+#result {
+  margin-top: 20px;
+  max-width: 500px;
+  border: 1px solid rgb(0, 0, 0);
+}
+ul{
+  list-style-type: none;
+  padding: 0;
+}
+#logo{
+  width: 150px;
+  height: auto;
+  margin-bottom: 20px;
+}
+    table {
+      width: 80%;
+      border-collapse: collapse;
+      margin: 20px auto;
+    }
+    th, td {
+      padding: 12px;
+      border: 1px solid #8c2c03a1;
+      text-align: center;
+    }
+    th {
+      background-color: #000000;
+      color: blanchedalmond;
+    }
+    h2 {
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+
+  <h1>📊 Stock Sentiment Analyzer</h1> <img id="logo" src="static/image.png">
+  <p>🔍 Type a stock ticker and click Analyze</p>
+
+  <input type="text" id="tickers" placeholder="AAPL, TSLA">
+  <label>NewsAPI Key (optional)</label>
+    <input id="newskey" placeholder="Paste NewsAPI.org key here" />
+    <label>Number of articles per ticker</label>
+    <input id="limit" type="number" value="5" min="1" max="20" />
+  <br><br>
+
+  <a href="/index2"><button>Login</button></a>
+  <button id="go">Analyze</button>
+<label id ="results"></label>
+  <div id="loading" style="display: none;"></div>
+  <img id="result" style="display: none;" />
+
+  <div id="instructions">
+    <h3> How to Use:</h3>
+    <ul>
+      <li>Click Login (just a demo alert)</li>
+      <li>Enter a stock ticker like <code>AAPL</code></li>
+      <li>Click Analyze to get a sentiment score</li>
+      <li>See the result image below</li>
+    </ul>
+  </div>
+
+  <h2>📈 Sentiment Score Interpretation</h2>
+  <table>
+    <tr>
+      <th>Sentiment Range</th>
+      <th>Interpretation</th>
+      <th>Investment Suggestion</th>
+    </tr>
+    <tr>
+      <td>-0.5 to -0.2</td>
+      <td>Strong Negative Sentiment</td>
+      <td> Avoid investing — stock likely going down</td>
+    </tr>
+    <tr>
+      <td>-0.2 to 0.0</td>
+      <td>Mild Negative Sentiment</td>
+      <td> Be cautious — wait and watch</td>
+    </tr>
+    <tr>
+      <td>0.0 to 0.2</td>
+      <td>Neutral to Slightly Positive</td>
+      <td> Hold or monitor closely</td>
+    </tr>
+    <tr>
+      <td>0.2 to 0.5</td>
+      <td>Moderately Positive</td>
+      <td> Consider investing — positive outlook</td>
+    </tr>
+    <tr>
+      <td>0.5 to 0.8</td>
+      <td>Strong Positive Sentiment</td>
+      <td> Great time to invest</td>
+    </tr>
+  </table>
+
+
+    
+  
+
+
+</body>
+ <script>
+      document.getElementById('go').onclick = async function(){
+        const tickers = document.getElementById('tickers').value;
+        const key = document.getElementById('newskey').value;
+        const limit = document.getElementById('limit').value || 5;
+        document.getElementById('results').innerHTML = 'Working...';
+        const resp = await fetch('/analyze', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ tickers, newsapi_key: key, limit })
+        });
+        const data = await resp.json();
+        if(data.status !== 'ok'){
+          document.getElementById('results').innerText = 'Error';
+          return;
+        }
+        const results = data.results;
+        let html = '';
+        for(const tk of Object.keys(results)){
+          const r = results[tk];
+          html += `<h3>${tk} — avg score: ${r.avg_compound===null? 'N/A' : r.avg_compound.toFixed(3)}</h3>`;
+          html += `<p>Counts — Positive: ${r.counts.Positive}, Neutral: ${r.counts.Neutral}, Negative: ${r.counts.Negative}</p>`;
+          if(r.articles && r.articles.length){
+            html += '<table><tr><th>Sentiment</th><th>Score</th><th>Text</th></tr>';
+            for(const a of r.articles){
+              const cls = a.label === 'Positive' ? 'positive' : (a.label === 'Negative' ? 'negative' : 'neutral');
+              html += `<tr class="${cls}"><td>${a.label}</td><td>${a.score.toFixed(3)}</td><td>${a.text}</td></tr>`;
+            }
+            html += '</table>';
+          } else {
+            html += '<p>No articles found for this ticker.</p>';
+          }
+        }
+        document.getElementById('results').innerHTML = html;
+      }
+      function login() {
+        window.open('templates/index2.html', '_blank');
+      }
+    </script>
+</html>
